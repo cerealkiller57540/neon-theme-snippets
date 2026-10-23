@@ -175,7 +175,11 @@ const THEME_EVERYWHERE_OPTS = (() => {
   // image; table rows already have their own translucent background (no second glass).
   const STATES = ".heading{" + GLASS + ";padding:0 var(--ha-space-4);margin:0 var(--ha-space-2) var(--ha-space-4)}" +
     "ha-expansion-panel{" + GLASS + "}";
-  const STATEROWS = '.row[aria-rowindex="1"] .header{background:var(--table-row-alternative-background-color) !important}';
+  const STATEROWS = '.row[aria-rowindex="1"] .header{background:var(--table-row-alternative-background-color) !important}' +
+    // Entity id link uses --primary-color with underline, secondary name is 50 % alpha: unreadable over a wallpaper.
+    ".cell a{color:rgb(" + LAV + ") !important;text-decoration:none !important}" +
+    ".cell a:hover{text-decoration:underline !important;text-shadow:0 0 6px rgba(" + LAV + ",.6)}" +
+    ".cell .secondary{color:color-mix(in srgb,var(--primary-text-color) 72%,transparent) !important}";
 
   // Media in list mode: ha-list-item rows (in a lit-virtualizer) are bare on the image. Glass per
   // row, spaced. HA sets the virtualizer height to n × 72 + 26 px inline and the virtualizer
