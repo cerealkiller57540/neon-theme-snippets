@@ -144,10 +144,15 @@ const THEME_EVERYWHERE_OPTS = (() => {
     "ha-expansion-panel{" + GLASS + "}";
   const STATEROWS = '.row[aria-rowindex="1"] .header{background:var(--table-row-alternative-background-color) !important}';
 
-  // Media in list mode: ha-list-item rows (in a lit-virtualizer) are bare on the image. Glass per
-  // row, spaced. HA sets the virtualizer height to n × 72 + 26 px inline and the virtualizer
-  // counts margins: 64 + 8 margin = 72, otherwise the last row is cut off.
-  const MEDIALIST = "ha-list-item{" + GLASS + ";height:64px !important;margin:0 16px 8px;" +
+  // Media in list mode: rows are bare on the image. Glass per row, spaced.
+  // Frontend 2026.12+: ha-media-player-browse-list-item rows live in the shadow root of
+  // ha-list-virtualized, which forces width:100% on them (hence !important); the virtualizer
+  // counts margins.
+  const MEDIALIST = "ha-media-player-browse-list-item{" + GLASS + ";margin:0 16px 8px;" +
+    "width:calc(100% - 32px) !important}";
+  // Before 2026.12: ha-list-item rows. HA sets the virtualizer height to n × 72 + 26 px inline and
+  // the virtualizer counts margins: 64 + 8 margin = 72, otherwise the last row is cut off.
+  const MEDIALIST_LEGACY = "ha-list-item{" + GLASS + ";height:64px !important;margin:0 16px 8px;" +
     "width:calc(100% - 32px) !important}";
 
   // HA toasts ("Starting…", etc.): hard-coded --ha-color-neutral-10 background → theme glass.
@@ -194,7 +199,8 @@ const THEME_EVERYWHERE_OPTS = (() => {
     "HA-PANEL-TOOLS": [BG],
     // Media (/media-browser): same case.
     "HA-PANEL-MEDIA-BROWSER": [BG],
-    "HA-MEDIA-PLAYER-BROWSE": [MEDIALIST],
+    "HA-MEDIA-PLAYER-BROWSE": [MEDIALIST_LEGACY],
+    "HA-LIST-VIRTUALIZED": [MEDIALIST],
     "TOOLS-STATE": [STATES],
     "TOOLS-STATE-RENDERER": [STATEROWS],
     "NOTIFICATION-DRAWER": [NOTIF],
