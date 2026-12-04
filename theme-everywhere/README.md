@@ -88,7 +88,7 @@ The background is a fixed `::before` layer behind the page, like the one dashboa
 
 ## Caveats
 
-- It targets internal component and class names of the HA frontend, tested with **Home Assistant 2026.10.0**. A frontend update can rename one of them. In that case that one area goes back to its original rendering. Nothing breaks.
+- It targets internal component and class names of the HA frontend, tested with **Home Assistant 2026.10.0**. The media list and system log follow the new list components of **2026.12 (frontend 20261125.0)**, older versions keep working. A frontend update can rename one of them. In that case that one area goes back to its original rendering. Nothing breaks.
 - Neon scrollbars use `::-webkit-scrollbar` (Chrome, Edge, Safari, the companion apps). Firefox keeps its own scrollbars.
 - The header pulse is off on phones and touch tablets, and everything respects `prefers-reduced-motion`.
 - Upstream proposal to get this into Home Assistant itself: [frontend discussion #54459](https://github.com/home-assistant/frontend/discussions/54459).

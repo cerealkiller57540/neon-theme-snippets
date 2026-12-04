@@ -181,10 +181,15 @@ const THEME_EVERYWHERE_OPTS = (() => {
     ".cell a:hover{text-decoration:underline !important;text-shadow:0 0 6px rgba(" + LAV + ",.6)}" +
     ".cell .secondary{color:color-mix(in srgb,var(--primary-text-color) 72%,transparent) !important}";
 
-  // Media in list mode: ha-list-item rows (in a lit-virtualizer) are bare on the image. Glass per
-  // row, spaced. HA sets the virtualizer height to n × 72 + 26 px inline and the virtualizer
-  // counts margins: 64 + 8 margin = 72, otherwise the last row is cut off.
-  const MEDIALIST = "ha-list-item{" + GLASS + ";height:64px !important;margin:0 16px 8px;" +
+  // Media in list mode: rows are bare on the image. Glass per row, spaced.
+  // Frontend 2026.12+: ha-media-player-browse-list-item rows live in the shadow root of
+  // ha-list-virtualized, which forces width:100% on them (hence !important); the virtualizer
+  // counts margins.
+  const MEDIALIST = "ha-media-player-browse-list-item{" + GLASS + ";margin:0 16px 8px;" +
+    "width:calc(100% - 32px) !important}";
+  // Before 2026.12: ha-list-item rows. HA sets the virtualizer height to n × 72 + 26 px inline and
+  // the virtualizer counts margins: 64 + 8 margin = 72, otherwise the last row is cut off.
+  const MEDIALIST_LEGACY = "ha-list-item{" + GLASS + ";height:64px !important;margin:0 16px 8px;" +
     "width:calc(100% - 32px) !important}";
 
   // HA toasts ("Starting…", etc.): hard-coded --ha-color-neutral-10 background → theme glass.
@@ -231,14 +236,15 @@ const THEME_EVERYWHERE_OPTS = (() => {
     ".contents li::before{content:'›';color:var(--sev);margin-right:8px;font-weight:700}";
 
   // System log list (/config/logs): one card per entry, border and pill in the severity color.
+  // Rows are ha-list-item-button in ha-list-base since 2026.12, ha-list-item in ha-list before.
   const LOGLIST = ".card-header{letter-spacing:.04em !important;text-shadow:0 0 12px rgba(" + LAV + ",.6)}" +
-    "ha-list{padding:4px 12px 8px}" +
-    "ha-list-item{--sev:var(--primary-color);margin:0 0 8px;border-radius:" + R10 + ";overflow:hidden;" +
+    "ha-list{padding:4px 12px 8px}ha-list-base{--ha-list-padding:4px 12px 8px !important}" +
+    ":is(ha-list-item,ha-list-item-button){--sev:var(--primary-color);margin:0 0 8px;border-radius:" + R10 + ";overflow:hidden;" +
     "background:linear-gradient(90deg,color-mix(in srgb,var(--sev) 9%,transparent),rgba(" + PRI + ",.04) 60%);" +
     "border:1px solid rgba(" + PRI + ",.22);border-left:3px solid var(--sev);transition:box-shadow .2s,border-color .2s,transform .2s}" +
-    "ha-list-item:has(span.error),ha-list-item:has(span.critical){--sev:var(--error-color,#db4437)}" +
-    "ha-list-item:has(span.warning){--sev:var(--warning-color,#ffb800)}" +
-    "ha-list-item:hover{border-color:color-mix(in srgb,var(--sev) 60%,transparent);" +
+    ":is(ha-list-item,ha-list-item-button):has(span.error),:is(ha-list-item,ha-list-item-button):has(span.critical){--sev:var(--error-color,#db4437)}" +
+    ":is(ha-list-item,ha-list-item-button):has(span.warning){--sev:var(--warning-color,#ffb800)}" +
+    ":is(ha-list-item,ha-list-item-button):hover{border-color:color-mix(in srgb,var(--sev) 60%,transparent);" +
     "box-shadow:0 0 14px color-mix(in srgb,var(--sev) 35%,transparent),inset 0 0 18px rgba(" + PRI + ",.08);transform:translateX(2px)}" +
     ".secondary{font-family:var(--ha-font-family-code,ui-monospace,monospace);font-size:11.5px}" +
     ".secondary span.error,.secondary span.critical,.secondary span.warning,.secondary span.info,.secondary span.debug{" +
@@ -344,7 +350,8 @@ const THEME_EVERYWHERE_OPTS = (() => {
     "HA-PANEL-TOOLS": [BG],
     // Media (/media-browser): same case.
     "HA-PANEL-MEDIA-BROWSER": [BG],
-    "HA-MEDIA-PLAYER-BROWSE": [MEDIALIST],
+    "HA-MEDIA-PLAYER-BROWSE": [MEDIALIST_LEGACY],
+    "HA-LIST-VIRTUALIZED": [MEDIALIST],
     "TOOLS-STATE": [STATES],
     "TOOLS-STATE-RENDERER": [STATEROWS],
     "NOTIFICATION-DRAWER": [NOTIF],
