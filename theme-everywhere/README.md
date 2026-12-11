@@ -10,7 +10,7 @@ Home Assistant themes stop at the dashboards. Settings, Developer tools, Logbook
 - **Missing variable = original rendering.** A theme without `lovelace-background` gets HA's normal background.
 - Covers Settings (all sections, integration pages, tables, Apps), Developer tools, Logbook, History, Assist debug, Media browser, automation and script traces, toasts, notification drawer, and HACS (custom panel iframe).
 - Also dresses up a few spots that stay bare even with a theme: the system log (one card per entry, colored by severity, and the details dialog), the automation, script and blueprint editors (glass behind When / And if / Then do), integration cards (thin divider), disabled devices (hatching + DISABLED pill), the Add integration dialog, and HACS's download dialog and READMEs. Inner corners follow your theme's card radius.
-- Optional extras, on by default: pulsing neon header, neon scrollbars and tinted text selection, and a **SIGNAL LOST** screen when the connection to Home Assistant drops (GLITCH the cat, hologram style, with a wink when it comes back).
+- Optional extras, on by default: pulsing neon header, neon scrollbars and tinted text selection, and a **SIGNAL LOST** screen when the connection to Home Assistant drops (Heva or Hulk, two pixel-art cats, hologram style with moving ears, and a wink when it comes back).
 
 ## Install
 
@@ -37,6 +37,7 @@ Add them to the URL, after `?v=1`:
 |---|---|
 | `&signal_lost=0` | No SIGNAL LOST screen. Home Assistant's own "connection lost" toast stays (it is only hidden when the screen replaces it). |
 | `&neon=0` | No pulsing header, neon scrollbars or tinted selection. Background and glass only. |
+| `&cat=heva` / `&cat=hulk` | Always the same cat on the SIGNAL LOST screen (default: one of the two at random). |
 
 Example: `/local/theme-everywhere.js?v=1&neon=0`
 
@@ -54,8 +55,8 @@ Example: `/local/theme-everywhere.js?v=1&neon=0`
 | `blacklight-color` | second color of the header pulse | `#B400FF` |
 | `rgb-lavande`, `rgb-blacklight-color` | caret, selection, links (light tints read better than a dark primary on black) | `rgb-primary-color` |
 | `warning-color` | integrations in error, warning log entries | `#ffb800` |
-| `error-color` | error log entries, disabled devices, red channel of the SIGNAL LOST glitch | `#db4437` |
-| `info-color` | cyan channel of the SIGNAL LOST glitch | `#00e5ff` |
+| `error-color` | error log entries, disabled devices, red channel of the SIGNAL LOST cat | `#db4437` |
+| `info-color` | cyan channel of the SIGNAL LOST cat | `#00e5ff` |
 | `success-color` | SIGNAL LOST cat and text | green |
 | `rgb-primary-background-color` | dialog scrim, SIGNAL LOST veil, code blocks in READMEs | `primary-background-color` |
 | `primary-text-color` | SIGNAL LOST title, HACS main button | `#fff` |
@@ -115,5 +116,5 @@ Le thème de Home Assistant s'arrête aux dashboards. Ce script étend votre th�
 
 - `extra_module_url` obligatoire : une ressource de dashboard ne se charge pas si l'on ouvre directement `/config`.
 - Après une mise à jour du fichier, passer `?v=1` à `?v=2`.
-- Options dans l'URL : `&signal_lost=0` (pas d'écran SIGNAL LOST, le toast d'origine de HA revient) et `&neon=0` (fond et verre seulement, sans header pulsé ni scrollbars néon).
+- Options dans l'URL : `&signal_lost=0` (pas d'écran SIGNAL LOST, le toast d'origine de HA revient) `&neon=0` (fond et verre seulement, sans header pulsé ni scrollbars néon) et `&cat=heva` ou `&cat=hulk` (toujours le même chat sur l'écran SIGNAL LOST, sinon Heva ou Hulk au hasard).
 - Le rendu « verre » suppose un `ha-card-background` translucide avec un `ha-card-backdrop-filter` (par exemple `blur(12px) saturate(1.5)`).

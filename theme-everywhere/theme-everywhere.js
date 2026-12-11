@@ -10,6 +10,7 @@
  * Load it with `frontend: extra_module_url` (it is an ES module). Options, in the URL:
  *   ?signal_lost=0   no "SIGNAL LOST" screen, Home Assistant's own connection toast is kept
  *   ?neon=0          no pulsing header, neon scrollbars or tinted text selection
+ *   ?cat=heva        SIGNAL LOST cat: heva or hulk (default: one of the two at random)
  * e.g. /local/theme-everywhere.js?v=1&signal_lost=0
  *
  * https://github.com/cerealkiller57540/neon-theme-snippets (MIT)
@@ -22,7 +23,7 @@ const THEME_EVERYWHERE_OPTS = (() => {
     q = new URLSearchParams();
   }
   const on = (k) => !/^(0|false|off|no)$/i.test(q.get(k) || "");
-  return { signalLost: on("signal_lost"), neon: on("neon") };
+  return { signalLost: on("signal_lost"), neon: on("neon"), cat: (q.get("cat") || "random").toLowerCase() };
 })();
 
 (() => {
@@ -513,8 +514,8 @@ const THEME_EVERYWHERE_OPTS = (() => {
 
 /*
  * "SIGNAL LOST" screen: when the connection to the backend drops, a blurred full-screen veil
- * with scanlines and GLITCH the cat as a hologram (offset red/cyan layers, jitter). When it comes
- * back: a wink, "SIGNAL RESTORED", then a fade out.
+ * with scanlines and a pixel-art cat as a hologram (Heva or Hulk; offset red/cyan layers, jitter,
+ * moving ears). When it comes back: a wink from the same cat, "SIGNAL RESTORED", then a fade out.
  * Everything is inline: during an outage, /local is not served anymore.
  */
 (() => {
@@ -525,13 +526,74 @@ const THEME_EVERYWHERE_OPTS = (() => {
   const DELAY = 1500; // ignore micro-outages
   const OUT = 1400; // how long "SIGNAL RESTORED" stays before the fade
 
-  // GLITCH (pixel art 51×46): head that can move above the paws + eyelid for the wink.
-  const CAT = "M15.724 15.662h5.454v5.454h5.455v-5.454h5.457v-5.455h5.455v5.455h-.001v10.91h-.003l.004.001v5.455l-.006.002h5.46v5.455H26.636V32.03h5.455v-5.458h-5.455v5.456h-5.456v-5.455l.006-.001h-5.461v5.458h5.455v5.455H4.813V32.03h5.462l-.006-.002v-5.455l.005-.001h-.006v-10.91h.001v-5.455h5.455v5.455Z";
-  const HEAD = "M10.268 10.207h5.455v5.455h-5.455ZM32.086 10.207h5.455v5.455h-5.455ZM10.268 15.662h5.455v5.455h-5.455ZM15.722 15.662h5.455v5.455h-5.455ZM26.631 15.662h5.455v5.455h-5.455ZM32.086 15.662h5.455v5.455h-5.455ZM10.268 21.116h5.455v5.455h-5.455ZM15.722 21.116h5.455v5.455h-5.455ZM21.177 21.116h5.455v5.455h-5.455ZM26.631 21.116h5.455v5.455h-5.455ZM32.086 21.116h5.455v5.455h-5.455ZM10.268 26.571h5.455v5.455h-5.455ZM21.177 26.571h5.455v5.455h-5.455ZM32.086 26.571h5.455v5.455h-5.455Z";
-  const PAWS = "M4.813 32.025h5.455v5.455h-5.455ZM10.268 32.025h5.455v5.455h-5.455ZM15.722 32.025h5.455v5.455h-5.455ZM26.631 32.025h5.455v5.455h-5.455ZM32.086 32.025h5.455v5.455h-5.455ZM37.540 32.025h5.455v5.455h-5.455Z";
-  const LID = "M26.631 26.571h5.455v5.455h-5.455Z";
-  const ghost = (c) => `<svg viewBox="0 0 51 46" class="cat ${c}"><path fill="currentColor" d="${CAT}"/></svg>`;
+  const NOD = 4; // nod amplitude, in head cells
+  /* Pixel-art heads (generated, do not edit by hand). head = moving part (under the clip), fix = paws,
+   * notch = toes, around = cut-out of the head around the paws, lids = eyes, nose = nose (both cut
+   * out with a mask), lid = wink eyelid, ears = one drawing per ear position. */
+  const MASCOTS = {"heva":{"vbW":135,"vbH":152.5,"cell":5,"clipY":135,"head":"M30 40h75v5h-75ZM10 45h115v5h-115ZM10 50h115v5h-115ZM10 55h115v5h-115ZM10 60h115v5h-115ZM10 65h115v5h-115ZM10 70h115v5h-115ZM15 75h105v5h-105ZM15 80h105v5h-105ZM10 85h115v5h-115ZM10 90h25v5h-25ZM50 90h35v5h-35ZM100 90h25v5h-25ZM5 95h35v5h-35ZM55 95h25v5h-25ZM95 95h35v5h-35ZM5 100h125v5h-125ZM0 105h135v5h-135ZM5 110h125v5h-125ZM0 115h130v5h-130ZM0 120h60v5h-60ZM75 120h60v5h-60ZM5 125h60v5h-60ZM70 125h60v5h-60ZM5 130h60v5h-60ZM70 130h60v5h-60Z","fix":"M0 125h25v5h-25ZM110 125h25v5h-25ZM-5 130h35v5h-35ZM105 130h35v5h-35ZM-5 135h35v5h-35ZM105 135h35v5h-35ZM0 140h25v5h-25ZM110 140h25v5h-25Z","notch":"M5 135h5v5h-5ZM20 135h5v5h-5ZM115 135h5v5h-5ZM130 135h5v5h-5ZM5 140h5v5h-5ZM20 140h5v5h-5ZM115 140h5v5h-5ZM130 140h5v5h-5Z","around":"M-5 120h35v5h-35ZM105 120h35v5h-35ZM-10 125h45v5h-45ZM100 125h45v5h-45ZM-10 130h45v5h-45ZM100 130h45v5h-45ZM-10 135h45v5h-45ZM100 135h45v5h-45ZM-10 140h45v5h-45ZM100 140h45v5h-45ZM-5 145h35v5h-35ZM105 145h35v5h-35Z","lid":"M85 90h15v5h-15ZM80 95h15v5h-15Z","lids":"M35 90h15v5h-15ZM85 90h15v5h-15ZM40 95h15v5h-15ZM80 95h15v5h-15Z","ears":{"L":{"base":{"fill":"M-5 10h5v5h-5ZM0 15h5v5h-5ZM0 20h10v5h-10ZM0 25h20v5h-20ZM5 30h25v5h-25ZM5 35h40v5h-40ZM5 40h50v5h-50ZM10 45h55v5h-55Z","hole":"M15 30h5v5h-5ZM15 35h15v5h-15ZM15 40h30v5h-30Z"},"tw":{"fill":"M-20 15h5v5h-5ZM-15 20h5v5h-5ZM-10 25h15v5h-15ZM-5 30h25v5h-25ZM0 35h35v5h-35ZM5 40h45v5h-45ZM10 45h55v5h-55Z","hole":"M10 35h10v5h-10ZM15 40h20v5h-20Z"},"flat":{"fill":"M-10 35h15v5h-15ZM-5 40h40v5h-40ZM5 45h55v5h-55Z","hole":""},"swl":{"fill":"M-15 10h5v5h-5ZM-15 15h5v5h-5ZM-10 20h10v5h-10ZM-5 25h20v5h-20ZM0 30h25v5h-25ZM0 35h40v5h-40ZM5 40h45v5h-45ZM10 45h55v5h-55Z","hole":"M10 30h5v5h-5ZM10 35h15v5h-15ZM15 40h25v5h-25Z"},"swr":{"fill":"M10 10h5v5h-5ZM10 15h5v5h-5ZM10 20h10v5h-10ZM10 25h20v5h-20ZM10 30h30v5h-30ZM10 35h35v5h-35ZM10 40h45v5h-45ZM10 45h55v5h-55Z","hole":"M20 30h10v5h-10ZM20 35h20v5h-20ZM20 40h25v5h-25Z"},"tf":{"fill":"M-10 10h5v5h-5ZM-5 15h5v5h-5ZM0 20h10v5h-10ZM0 25h20v5h-20ZM5 30h25v5h-25ZM5 35h40v5h-40ZM5 40h50v5h-50ZM10 45h55v5h-55Z","hole":"M15 30h5v5h-5ZM15 35h15v5h-15ZM15 40h30v5h-30Z"}},"R":{"base":{"fill":"M135 10h5v5h-5ZM130 15h5v5h-5ZM125 20h10v5h-10ZM115 25h20v5h-20ZM105 30h25v5h-25ZM90 35h40v5h-40ZM80 40h50v5h-50ZM70 45h55v5h-55Z","hole":"M115 30h5v5h-5ZM105 35h15v5h-15ZM90 40h30v5h-30Z"},"tw":{"fill":"M150 15h5v5h-5ZM145 20h5v5h-5ZM130 25h15v5h-15ZM115 30h25v5h-25ZM100 35h35v5h-35ZM85 40h45v5h-45ZM70 45h55v5h-55Z","hole":"M115 35h10v5h-10ZM100 40h20v5h-20Z"},"flat":{"fill":"M130 35h15v5h-15ZM100 40h40v5h-40ZM75 45h55v5h-55Z","hole":""},"swl":{"fill":"M120 10h5v5h-5ZM120 15h5v5h-5ZM115 20h10v5h-10ZM105 25h20v5h-20ZM95 30h30v5h-30ZM90 35h35v5h-35ZM80 40h45v5h-45ZM70 45h55v5h-55Z","hole":"M105 30h10v5h-10ZM95 35h20v5h-20ZM90 40h25v5h-25Z"},"swr":{"fill":"M145 10h5v5h-5ZM145 15h5v5h-5ZM135 20h10v5h-10ZM120 25h20v5h-20ZM110 30h25v5h-25ZM95 35h40v5h-40ZM85 40h45v5h-45ZM70 45h55v5h-55Z","hole":"M120 30h5v5h-5ZM110 35h15v5h-15ZM95 40h25v5h-25Z"},"tf":{"fill":"M140 10h5v5h-5ZM135 15h5v5h-5ZM125 20h10v5h-10ZM115 25h20v5h-20ZM105 30h25v5h-25ZM90 35h40v5h-40ZM80 40h50v5h-50ZM70 45h55v5h-55Z","hole":"M115 30h5v5h-5ZM105 35h15v5h-15ZM90 40h30v5h-30Z"}}},"nose":"M60 120h5v5h-5ZM65 120h5v5h-5ZM65 125h5v5h-5ZM65 130h5v5h-5ZM70 120h5v5h-5Z"},"hulk":{"vbW":135,"vbH":152.5,"cell":5,"clipY":135,"head":"M35 45h65v5h-65ZM15 50h105v5h-105ZM15 55h105v5h-105ZM15 60h105v5h-105ZM15 65h105v5h-105ZM15 70h105v5h-105ZM15 75h105v5h-105ZM15 80h105v5h-105ZM10 85h115v5h-115ZM5 90h35v5h-35ZM55 90h25v5h-25ZM95 90h35v5h-35ZM5 95h35v5h-35ZM55 95h25v5h-25ZM95 95h35v5h-35ZM5 100h125v5h-125ZM0 105h135v5h-135ZM0 110h135v5h-135ZM0 115h135v5h-135ZM0 120h60v5h-60ZM75 120h60v5h-60ZM0 125h65v5h-65ZM70 125h65v5h-65ZM5 130h125v5h-125Z","fix":"M0 125h25v5h-25ZM110 125h25v5h-25ZM-5 130h35v5h-35ZM105 130h35v5h-35ZM-5 135h35v5h-35ZM105 135h35v5h-35ZM0 140h25v5h-25ZM110 140h25v5h-25Z","notch":"M5 135h5v5h-5ZM20 135h5v5h-5ZM115 135h5v5h-5ZM130 135h5v5h-5ZM5 140h5v5h-5ZM20 140h5v5h-5ZM115 140h5v5h-5ZM130 140h5v5h-5Z","around":"M-5 120h35v5h-35ZM105 120h35v5h-35ZM-10 125h45v5h-45ZM100 125h45v5h-45ZM-10 130h45v5h-45ZM100 130h45v5h-45ZM-10 135h45v5h-45ZM100 135h45v5h-45ZM-10 140h45v5h-45ZM100 140h45v5h-45ZM-5 145h35v5h-35ZM105 145h35v5h-35Z","lid":"M80 90h15v5h-15ZM80 95h15v5h-15Z","lids":"M40 90h15v5h-15ZM80 90h15v5h-15ZM40 95h15v5h-15ZM80 95h15v5h-15Z","ears":{"L":{"base":{"fill":"M0 15h5v5h-5ZM5 20h5v5h-5ZM5 25h10v5h-10ZM5 30h20v5h-20ZM10 35h25v5h-25ZM10 40h40v5h-40ZM10 45h50v5h-50ZM15 50h55v5h-55Z","hole":"M20 35h5v5h-5ZM20 40h15v5h-15ZM20 45h30v5h-30Z"},"tw":{"fill":"M-15 20h5v5h-5ZM-10 25h5v5h-5ZM-5 30h15v5h-15ZM0 35h25v5h-25ZM5 40h35v5h-35ZM10 45h45v5h-45ZM15 50h55v5h-55Z","hole":"M15 40h10v5h-10ZM20 45h20v5h-20Z"},"flat":{"fill":"M-5 40h15v5h-15ZM0 45h40v5h-40ZM10 50h55v5h-55Z","hole":""},"swl":{"fill":"M-10 15h5v5h-5ZM-10 20h5v5h-5ZM-5 25h10v5h-10ZM0 30h20v5h-20ZM5 35h25v5h-25ZM5 40h40v5h-40ZM10 45h45v5h-45ZM15 50h55v5h-55Z","hole":"M15 35h5v5h-5ZM15 40h15v5h-15ZM20 45h25v5h-25Z"},"swr":{"fill":"M15 15h5v5h-5ZM15 20h5v5h-5ZM15 25h10v5h-10ZM15 30h20v5h-20ZM15 35h30v5h-30ZM15 40h35v5h-35ZM15 45h45v5h-45ZM15 50h55v5h-55Z","hole":"M25 35h10v5h-10ZM25 40h20v5h-20ZM25 45h25v5h-25Z"},"tf":{"fill":"M-5 15h5v5h-5ZM0 20h5v5h-5ZM5 25h10v5h-10ZM5 30h20v5h-20ZM10 35h25v5h-25ZM10 40h40v5h-40ZM10 45h50v5h-50ZM15 50h55v5h-55Z","hole":"M20 35h5v5h-5ZM20 40h15v5h-15ZM20 45h30v5h-30Z"}},"R":{"base":{"fill":"M130 15h5v5h-5ZM125 20h5v5h-5ZM120 25h10v5h-10ZM110 30h20v5h-20ZM100 35h25v5h-25ZM85 40h40v5h-40ZM75 45h50v5h-50ZM65 50h55v5h-55Z","hole":"M110 35h5v5h-5ZM100 40h15v5h-15ZM85 45h30v5h-30Z"},"tw":{"fill":"M145 20h5v5h-5ZM140 25h5v5h-5ZM125 30h15v5h-15ZM110 35h25v5h-25ZM95 40h35v5h-35ZM80 45h45v5h-45ZM65 50h55v5h-55Z","hole":"M110 40h10v5h-10ZM95 45h20v5h-20Z"},"flat":{"fill":"M125 40h15v5h-15ZM95 45h40v5h-40ZM70 50h55v5h-55Z","hole":""},"swl":{"fill":"M115 15h5v5h-5ZM115 20h5v5h-5ZM110 25h10v5h-10ZM100 30h20v5h-20ZM90 35h30v5h-30ZM85 40h35v5h-35ZM75 45h45v5h-45ZM65 50h55v5h-55Z","hole":"M100 35h10v5h-10ZM90 40h20v5h-20ZM85 45h25v5h-25Z"},"swr":{"fill":"M140 15h5v5h-5ZM140 20h5v5h-5ZM130 25h10v5h-10ZM115 30h20v5h-20ZM105 35h25v5h-25ZM90 40h40v5h-40ZM80 45h45v5h-45ZM65 50h55v5h-55Z","hole":"M115 35h5v5h-5ZM105 40h15v5h-15ZM90 45h25v5h-25Z"},"tf":{"fill":"M135 15h5v5h-5ZM130 20h5v5h-5ZM120 25h10v5h-10ZM110 30h20v5h-20ZM100 35h25v5h-25ZM85 40h40v5h-40ZM75 45h50v5h-50ZM65 50h55v5h-55Z","hole":"M110 35h5v5h-5ZM100 40h15v5h-15ZM85 45h30v5h-30Z"}}},"nose":"M60 120h5v5h-5ZM65 120h5v5h-5ZM65 125h5v5h-5ZM70 120h5v5h-5Z"}};
+  const EARV = ["base", "tw", "flat", "swl", "swr", "tf"];
+  const EAR_FX = ["twitch", "flat", "swivel", "tufts"];
+  const pick = () => MASCOTS[THEME_EVERYWHERE_OPTS.cat] ? THEME_EVERYWHERE_OPTS.cat : (Math.random() < 0.5 ? "heva" : "hulk");
 
+  // The glow is an SVG filter INSIDE the drawing, then masks: eyes, nose, ear hollows, toes and the
+  // outline around the paws stay real holes (a CSS drop-shadow would fill them back). The red/cyan
+  // layers carry the same masks, otherwise their "screen" blend would light the eyes up again.
+  // Closed-eye line: bottom row of the eyelid, half a cell high (cut out with a mask).
+  const slitOf = (d) => {
+    const r = [...String(d).matchAll(/M(-?[\d.]+) (-?[\d.]+)h([\d.]+)v([\d.]+)/g)].map((m) => m.slice(1).map(Number));
+    if (!r.length) return "";
+    const yb = Math.max(...r.map((q) => q[1]));
+    return r.filter((q) => q[1] === yb).map(([x, y, w, h]) => `M${x} ${y + h * .3}h${w}v${h * .5}h-${w}Z`).join("");
+  };
+  const catSvg = (m, cls, sc) => {
+    const p = MASCOTS[m], u = cls + Math.random().toString(36).slice(2, 7);
+    const X = -p.vbW, Y = -p.vbH, W3 = 3 * p.vbW, H3 = 3 * p.vbH, F = `url(#nl-f-${u})`;
+    const g1 = FX.glow * 0.25 * sc, g2 = FX.glow * 0.5 * sc; // stdDeviation = CSS radius / 2
+    const mk = (id, d) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W3}" height="${H3}">` +
+      `<rect x="${X}" y="${Y}" width="${W3}" height="${H3}" fill="#fff"/><path d="${d}" fill="#000"/></mask>`;
+    let earDefs = "", earG = "";
+    ["L", "R"].forEach((sd) => EARV.forEach((v) => {
+      const e = p.ears[sd][v], id = `nl-e${sd}${v}-${u}`;
+      earDefs += mk(id, e.hole);
+      earG += `<g class="ear" data-s="${sd}" data-v="${v}" style="display:${v === "base" ? "inline" : "none"}" mask="url(#${id})">` +
+        `<g filter="${F}"><path fill="currentColor" d="${e.fill}"/></g></g>`;
+    }));
+    return `<svg viewBox="0 0 ${p.vbW} ${p.vbH}" class="cat ${cls}" style="--nod:${NOD * p.cell}px"><defs>
+      <clipPath id="nl-cut-${u}"><rect x="${-p.vbW * .4}" y="${-p.vbH * .5}" width="${p.vbW * 1.8}" height="${p.clipY + p.vbH * .5}"/></clipPath>
+      <filter id="nl-f-${u}" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+        <feDropShadow dx="0" dy="0" stdDeviation="${g1}" flood-color="currentColor"/>
+        <feDropShadow dx="0" dy="0" stdDeviation="${g2}" flood-color="currentColor"/></filter>
+      ${mk(`nl-m-${u}`, p.lids + p.nose)}${mk(`nl-s-${u}`, slitOf(p.lid))}${mk(`nl-a-${u}`, p.around)}${mk(`nl-n-${u}`, p.notch)}${earDefs}</defs>
+      <g mask="url(#nl-a-${u})"><g clip-path="url(#nl-cut-${u})"><g class="head">
+        <g mask="url(#nl-m-${u})"><g filter="${F}"><path fill="currentColor" d="${p.head}"/></g></g>
+        ${earG}
+        <g mask="url(#nl-s-${u})"><g filter="${F}"><path class="lid" fill="currentColor" d="${p.lid}"/></g></g>
+      </g></g></g>
+      <g mask="url(#nl-n-${u})"><g filter="${F}"><path fill="currentColor" d="${p.fix}"/></g></g></svg>`;
+  };
+
+  // Ears: switch from one drawing to the next, cell by cell, on the 3 layers at once.
+  // Timers only run while the veil is shown, and stop when the connection comes back.
+  let earT = [];
+  const earSet = (sd, v) => catbox.querySelectorAll(`.ear[data-s="${sd}"]`).forEach((g) => { g.style.display = g.dataset.v === v ? "inline" : "none"; });
+  const earSeq = (seq) => seq.forEach(([ms, st]) => earT.push(setTimeout(() => Object.keys(st).forEach((sd) => earSet(sd, st[sd])), ms)));
+  const earFx = (fx) => {
+    const B = { L: "base", R: "base" };
+    if (fx === "twitch") {
+      const sd = Math.random() < 0.5 ? "L" : "R";
+      earSeq([[0, { [sd]: "tw" }], [110, { [sd]: "base" }], [230, { [sd]: "tw" }], [340, { [sd]: "base" }]]);
+    } else if (fx === "flat") earSeq([[0, { L: "flat", R: "flat" }], [1300, B]]);
+    else if (fx === "swivel") {
+      const v = Math.random() < 0.5 ? "swl" : "swr", w = v === "swl" ? "swr" : "swl";
+      earSeq([[0, { L: v, R: v }], [800, B], [1000, { L: w, R: w }], [1700, B]]);
+    } else earSeq([0, 180, 360, 540, 720, 900].map((ms, i) => [ms, i % 2 ? B : { L: "tf", R: "tf" }]).concat([[1080, B]]));
+  };
+  const earLoop = () => {
+    earFx(EAR_FX[Math.floor(Math.random() * EAR_FX.length)]);
+    earT.push(setTimeout(earLoop, 2500 + Math.random() * 3500));
+  };
+  const earStop = () => { earT.forEach(clearTimeout); earT = []; };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const CSS = `
   :host{all:initial}
   .veil{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
@@ -545,8 +607,7 @@ const THEME_EVERYWHERE_OPTS = (() => {
     background:repeating-linear-gradient(0deg,rgba(255,255,255,.9) 0 1px,transparent 1px 4px);background-size:100% 4px;animation:scan 7s linear infinite}
   @keyframes boot{0%{opacity:0}8%{opacity:.6}14%{opacity:.1}22%{opacity:.9}30%{opacity:.4}40%,100%{opacity:1}}
   @keyframes scan{to{background-position:0 160px}}
-  .catbox{position:relative;width:min(${FX.size}px,45vw);aspect-ratio:51/46;
-    filter:drop-shadow(0 0 calc(var(--g)*.5) var(--c)) drop-shadow(0 0 var(--g) var(--c))}
+  .catbox{position:relative;width:min(${FX.size}px,45vw)}
   .cat{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   .rd,.cy{mix-blend-mode:screen;opacity:.75}
   .rd{color:var(--error-color,#ff2d6b);animation:rd ${FX.cycle}s steps(1) infinite}
@@ -556,7 +617,7 @@ const THEME_EVERYWHERE_OPTS = (() => {
   @keyframes cy{0%,100%{transform:translate(var(--s),0)}22%{transform:translate(calc(var(--s)*.4),-1px)}44%{transform:translate(calc(var(--s)*1.7),0)}70%{transform:translate(calc(var(--s)*.9),1px)}88%{transform:translate(calc(var(--s)*1.4),0)}}
   @keyframes jit{0%,100%{transform:none;clip-path:none;opacity:1}12%{clip-path:inset(18% 0 52% 0);transform:translateX(3px)}15%{clip-path:none;transform:none}48%{opacity:.7}50%{opacity:1}63%{clip-path:inset(60% 0 8% 0);transform:translateX(-4px)}66%{clip-path:none;transform:none}}
   .head{animation:nod 7s ease-in-out infinite}
-  @keyframes nod{0%,60%{transform:translateY(0)}72%{transform:translateY(10.9px)}84%,100%{transform:translateY(0)}}
+  @keyframes nod{0%,60%{transform:translateY(0)}72%{transform:translateY(var(--nod))}84%,100%{transform:translateY(0)}}
   .lid{transform-box:fill-box;transform-origin:center top;transform:scaleY(0)}
   .wink .lid{animation:wink .5s ease-in-out 2}
   @keyframes wink{0%,100%{transform:scaleY(0)}50%{transform:scaleY(1)}}
@@ -565,18 +626,17 @@ const THEME_EVERYWHERE_OPTS = (() => {
   .msg span{display:block;margin-top:10px;font:clamp(12px,2.6vw,18px) var(--ha-font-family-code,'JetBrains Mono','Cascadia Mono','Consolas','SF Mono',ui-monospace,monospace);letter-spacing:.18em;color:var(--c)}
   @media (prefers-reduced-motion:reduce){.veil *,.veil::after,.on{animation:none !important}}`;
 
-  let host, veil, title, cnt, tick, outT, showT, t0;
+  let host, veil, catbox, title, cnt, tick, outT, showT, t0;
   const build = () => {
     host = document.createElement("div");
     host.id = "theme-everywhere-lost";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${CSS}</style><div class="veil" hidden role="status" aria-live="polite">
-      <div class="catbox">${ghost("rd")}${ghost("cy")}<svg viewBox="0 0 51 46" class="cat main"><defs><clipPath id="nl-clip"><rect x="0" y="-10" width="51" height="42.025"/></clipPath></defs>
-      <g clip-path="url(#nl-clip)"><g class="head"><path fill="currentColor" d="${HEAD}"/><path class="lid" fill="currentColor" d="${LID}"/></g></g>
-      <path fill="currentColor" d="${PAWS}"/></svg></div>
+      <div class="catbox"></div>
       <div class="msg"><b></b><span></span></div></div>`;
     document.body.appendChild(host);
     veil = root.querySelector(".veil");
+    catbox = root.querySelector(".catbox");
     title = root.querySelector(".msg b");
     cnt = root.querySelector(".msg span");
   };
@@ -587,6 +647,13 @@ const THEME_EVERYWHERE_OPTS = (() => {
   const show = () => {
     if (!host) build();
     clearTimeout(outT);
+    earStop();
+    const m = pick(), p = MASCOTS[m];
+    const w = Math.min(FX.size, innerWidth * 0.45);
+    const sc = p.vbW / w; // viewBox units per displayed pixel, to size the glow in px
+    catbox.style.aspectRatio = p.vbW + "/" + p.vbH;
+    catbox.innerHTML = catSvg(m, "rd", sc) + catSvg(m, "cy", sc) + catSvg(m, "main", sc);
+    if (!calm.matches) earT.push(setTimeout(earLoop, 1500));
     title.textContent = "SIGNAL LOST";
     count();
     tick = setInterval(count, 1000);
@@ -597,6 +664,7 @@ const THEME_EVERYWHERE_OPTS = (() => {
   };
   const hide = () => {
     clearInterval(tick);
+    earStop();
     title.textContent = "SIGNAL RESTORED";
     cnt.textContent = "connection · ok";
     veil.classList.add("wink");
